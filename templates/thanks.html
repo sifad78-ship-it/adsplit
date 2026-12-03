@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Terima kasih{% endblock %}
+{% block content %}
+{% if converted %}
+  <h1 class="fw-bold">Promo berhasil diklaim</h1>
+  <p class="lead">Aksi akhirmu sudah tercatat sebagai konversi.</p>
+{% else %}
+  <h1 class="fw-bold">Terima kasih sudah mendaftar</h1>
+  <p class="lead">Klik tombol di bawah untuk mengklaim promomu.</p>
+  <form method="post" action="{{ url_for('convert') }}">
+    <button class="btn btn-dark btn-lg" type="submit">Klaim promo</button>
+  </form>
+{% endif %}
+{% endblock %}

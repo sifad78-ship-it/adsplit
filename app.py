@@ -1,0 +1,131 @@
+"""
+app.py - Aplikasi utama AdSplit (Flask).
+
+Cara jalan:
+    flask --app app init-db     (sekali saja, membuat tabel)
+    flask --app app run --debug
+
+Coba buka:
+    http://127.0.0.1:5000/promo?utm_source=instagram&utm_medium=cpc&utm_campaign=promo_desember
+"""
+import random
+import uuid
+
+from flask import Flask, redirect, render_template, request, url_for
+
+from models import db, Event, Lead, Visitor
+
+app = Flask(__name__)
+
+# --- Konfigurasi database ---------------------------------------------------
+# Tahap belajar: SQLite (tanpa instal apa pun, tersimpan di instance/adsplit.db)
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///adsplit.db"
+# Tahap final: ganti salah satu baris di bawah ini lalu hapus baris SQLite di atas
+# app.config["SQLALCHEMY_DATABASE_URI"] = "mysql+pymysql://root:@localhost/adsplit"
+# app.config["SQLALCHEMY_DATABASE_URI"] = "postgresql://user:password@localhost/adsplit"
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+db.init_app(app)
+
+COOKIE_NAME = "adsplit_vid"
+COOKIE_MAX_AGE = 60 * 60 * 24 * 30  # 30 hari
+
+
+# --- Fungsi bantu -----------------------------------------------------------
+def log_event(visitor, event_type):
+    """Catat satu tahap funnel ke tabel events."""
+    db.session.add(Event(visitor_id=visitor.id, event_type=event_type, variant=visitor.variant))
+
+
+def get_current_visitor():
+    """Ambil pengunjung dari cookie, atau None jika belum ada."""
+    cookie_id = request.cookies.get(COOKIE_NAME)
+    if not cookie_id:
+        return None
+    return Visitor.query.filter_by(cookie_id=cookie_id).first()
+
+
+# --- Halaman publik ---------------------------------------------------------
+@app.route("/")
+def home():
+    return redirect(url_for("promo"))
+
+
+@app.route("/promo")
+def promo():
+    """Landing page. Pengunjung baru diacak ke varian A/B, UTM disimpan."""
+    visitor = get_current_visitor()
+    is_new = visitor is None
+
+    if is_new:
+        visitor = Visitor(
+            cookie_id=uuid.uuid4().hex,
+            variant=random.choice(["A", "B"]),  # pembagian acak 50:50
+            utm_source=request.args.get("utm_source"),
+            utm_medium=request.args.get("utm_medium"),
+            utm_campaign=request.args.get("utm_campaign"),
+        )
+        db.session.add(visitor)
+        db.session.flush()  # supaya visitor.id terisi
+        # Pengunjung baru = 1 click + 1 visit (reload halaman tidak menambah hitungan)
+        log_event(visitor, "click")
+        log_event(visitor, "visit")
+        db.session.commit()
+
+    # Halaman sama, isi beda: template memilih tampilan berdasarkan variant
+    response = app.make_response(render_template("landing.html", variant=visitor.variant))
+    if is_new:
+        # TODO (Orang B): cookie ini baru boleh dipasang setelah user setuju di banner consent
+        response.set_cookie(COOKIE_NAME, visitor.cookie_id, max_age=COOKIE_MAX_AGE, samesite="Lax")
+    return response
+
+
+@app.route("/lead", methods=["POST"])
+def lead():
+    """Terima form lead capture."""
+    visitor = get_current_visitor()
+    if visitor is None:
+        return redirect(url_for("promo"))
+
+    # Satu pengunjung hanya dihitung 1 lead
+    if visitor.lead is None:
+        age_raw = request.form.get("age", "").strip()
+        db.session.add(Lead(
+            visitor_id=visitor.id,
+            name=request.form.get("name", "").strip(),
+            email=request.form.get("email", "").strip(),
+            city=request.form.get("city", "").strip(),
+            age=int(age_raw) if age_raw.isdigit() else None,
+        ))
+        log_event(visitor, "lead")
+        db.session.commit()
+    return redirect(url_for("thanks"))
+
+
+@app.route("/thanks")
+def thanks():
+    return render_template("thanks.html")
+
+
+@app.route("/convert", methods=["POST"])
+def convert():
+    """Aksi akhir (misalnya klik 'Ambil Promo'). Dicatat sekali per pengunjung."""
+    visitor = get_current_visitor()
+    if visitor is not None:
+        sudah = Event.query.filter_by(visitor_id=visitor.id, event_type="conversion").first()
+        if sudah is None:
+            log_event(visitor, "conversion")
+            db.session.commit()
+    return render_template("thanks.html", converted=True)
+
+
+# --- Perintah CLI -----------------------------------------------------------
+@app.cli.command("init-db")
+def init_db():
+    """Buat semua tabel: flask --app app init-db"""
+    db.create_all()
+    print("Database dan tabel berhasil dibuat.")
+
+
+if __name__ == "__main__":
+    app.run(debug=True)

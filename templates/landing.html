@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Promo Desember{% endblock %}
+{% block content %}
+
+{# Varian A dan B sengaja hanya beda 2 hal: headline dan warna tombol #}
+{% if variant == "A" %}
+  <h1 class="display-5 fw-bold">Diskon 50% untuk pembelian pertamamu</h1>
+  {% set btn_class = "btn-primary" %}
+{% else %}
+  <h1 class="display-5 fw-bold">Gratis ongkir ke seluruh Indonesia</h1>
+  {% set btn_class = "btn-success" %}
+{% endif %}
+
+<p class="lead mt-3">Daftar sekarang dan dapatkan penawaran spesial untuk bulan ini.</p>
+
+<form method="post" action="{{ url_for('lead') }}" class="mt-4">
+  <div class="mb-3">
+    <label class="form-label" for="name">Nama</label>
+    <input class="form-control" id="name" name="name" required>
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="email">Email</label>
+    <input class="form-control" id="email" name="email" type="email" required>
+  </div>
+  <div class="row">
+    <div class="col-8 mb-3">
+      <label class="form-label" for="city">Kota</label>
+      <input class="form-control" id="city" name="city">
+    </div>
+    <div class="col-4 mb-3">
+      <label class="form-label" for="age">Usia</label>
+      <input class="form-control" id="age" name="age" type="number" min="10" max="99">
+    </div>
+  </div>
+  <button class="btn {{ btn_class }} btn-lg w-100" type="submit">Daftar dan ambil promo</button>
+</form>
+
+{# Hanya untuk pengembangan, hapus sebelum demo #}
+<p class="text-muted small mt-4">[debug] Kamu melihat varian {{ variant }}</p>
+{% endblock %}
