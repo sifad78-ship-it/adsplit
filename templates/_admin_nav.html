@@ -1,0 +1,7 @@
+<nav class="nav nav-pills mb-4">
+  <a class="nav-link {{ 'active' if request.endpoint == 'dashboard' }}" href="{{ url_for('dashboard') }}">Dashboard</a>
+  <a class="nav-link {{ 'active' if request.endpoint == 'simulator_page' }}" href="{{ url_for('simulator_page') }}">Simulator anggaran</a>
+  <a class="nav-link {{ 'active' if request.endpoint == 'utm_generator' }}" href="{{ url_for('utm_generator') }}">Generator UTM</a>
+  <a class="nav-link" href="{{ url_for('promo') }}">Landing page</a>
+  <a class="nav-link ms-auto text-danger" href="{{ url_for('logout') }}">Keluar</a>
+</nav>

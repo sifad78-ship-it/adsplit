@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Generator Link UTM{% endblock %}
+{% block width %}1000px{% endblock %}
+{% block content %}
+{% include "_admin_nav.html" %}
+
+<h1 class="fw-bold mb-1">Generator link UTM</h1>
+<p class="text-muted">Buat tautan iklan yang melacak sumber, media, dan kampanye. Teks otomatis dijadikan huruf kecil dengan garis bawah.</p>
+
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+<form method="post" class="card card-body mb-4">
+  <div class="row g-3">
+    <div class="col-12">
+      <label class="form-label" for="base_url">URL tujuan</label>
+      <input class="form-control" id="base_url" name="base_url" value="{{ form.get('base_url', default_base) }}" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="utm_source">utm_source (sumber)</label>
+      <input class="form-control" id="utm_source" name="utm_source" placeholder="instagram" value="{{ form.get('utm_source', '') }}" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="utm_medium">utm_medium (media)</label>
+      <input class="form-control" id="utm_medium" name="utm_medium" placeholder="cpc" value="{{ form.get('utm_medium', '') }}" required>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="utm_campaign">utm_campaign (kampanye)</label>
+      <input class="form-control" id="utm_campaign" name="utm_campaign" list="campaign-list" placeholder="promo_desember" value="{{ form.get('utm_campaign', '') }}" required>
+      <datalist id="campaign-list">{% for c in campaigns %}<option value="{{ c }}">{% endfor %}</datalist>
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="utm_content">utm_content (opsional, misalnya nama influencer atau materi iklan)</label>
+      <input class="form-control" id="utm_content" name="utm_content" value="{{ form.get('utm_content', '') }}">
+    </div>
+  </div>
+  <button class="btn btn-primary mt-3 align-self-start" type="submit">Buat link</button>
+</form>
+
+{% if url %}
+<div class="alert alert-success">
+  <div class="fw-bold mb-1">Link berhasil dibuat</div>
+  <div class="input-group">
+    <input class="form-control" id="result-url" value="{{ url }}" readonly>
+    <button class="btn btn-outline-dark" type="button" onclick="copyUrl()">Salin</button>
+  </div>
+</div>
+{% endif %}
+
+<h2 class="h5 mt-4">Link terbaru</h2>
+{% if recent %}
+<div class="table-responsive">
+<table class="table table-sm">
+  <thead class="table-light"><tr><th>Dibuat</th><th>Source</th><th>Medium</th><th>Campaign</th><th>Link</th></tr></thead>
+  <tbody>
+    {% for r in recent %}
+    <tr><td>{{ r.created_at.strftime("%d/%m/%Y %H:%M") }}</td><td>{{ r.utm_source }}</td><td>{{ r.utm_medium }}</td><td>{{ r.utm_campaign }}</td>
+        <td class="text-break small">{{ r.url }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<p class="text-muted">Belum ada link yang dibuat.</p>{% endif %}
+
+<script>
+  function copyUrl() {
+    const el = document.getElementById("result-url");
+    el.select();
+    navigator.clipboard.writeText(el.value);
+  }
+</script>
+{% endblock %}

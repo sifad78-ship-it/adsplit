@@ -8,10 +8,13 @@ Cara jalan:
 Coba buka:
     http://127.0.0.1:5000/promo?utm_source=instagram&utm_medium=cpc&utm_campaign=promo_desember
 """
+import hmac
+import os
 import random
 import uuid
+from functools import wraps
 
-from flask import Flask, redirect, render_template, request, url_for
+from flask import Flask, redirect, render_template, request, session, url_for
 
 import kpi
 import simulator
@@ -20,13 +23,19 @@ from models import Campaign, db, Event, Lead, UtmLink, Visitor
 
 app = Flask(__name__)
 
-# --- Konfigurasi database ---------------------------------------------------
-# Tahap belajar: SQLite (tanpa instal apa pun, tersimpan di instance/adsplit.db)
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///adsplit.db"
-# Tahap final: ganti salah satu baris di bawah ini lalu hapus baris SQLite di atas
-# app.config["SQLALCHEMY_DATABASE_URI"] = "mysql+pymysql://root:@localhost/adsplit"
-# app.config["SQLALCHEMY_DATABASE_URI"] = "postgresql://user:password@localhost/adsplit"
+# --- Konfigurasi -------------------------------------------------------------
+# Nilai dibaca dari file .env (lihat .env.example). Tanpa .env, dipakai nilai bawaan
+# di bawah ini (SQLite), jadi proyek tetap jalan di laptop yang baru di-clone.
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
+app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///adsplit.db")
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "kunci-pengembangan-ganti-di-env")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin123")
 
 db.init_app(app)
 
@@ -46,6 +55,16 @@ def get_current_visitor():
     if not cookie_id:
         return None
     return Visitor.query.filter_by(cookie_id=cookie_id).first()
+
+
+def admin_required(view):
+    """Halaman yang dibungkus ini hanya bisa dibuka setelah login admin."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        if not session.get("is_admin"):
+            return redirect(url_for("login", next=request.path))
+        return view(*args, **kwargs)
+    return wrapper
 
 
 # --- Halaman publik ---------------------------------------------------------
@@ -153,6 +172,7 @@ def ratio(value):
 
 # --- Dashboard admin -----------------------------------------------------------
 @app.route("/dashboard")
+@admin_required
 def dashboard():
     """Dashboard KPI. TODO: tambah login admin sebelum demo/online."""
     return render_template(
@@ -168,6 +188,7 @@ def dashboard():
 
 # --- Simulator anggaran iklan ---------------------------------------------------
 @app.route("/simulator", methods=["GET", "POST"])
+@admin_required
 def simulator_page():
     values, errors, result, scen = simulator.defaults_from_data(), [], None, None
     if request.method == "POST":
@@ -180,6 +201,7 @@ def simulator_page():
 
 # --- Generator tautan UTM -------------------------------------------------------
 @app.route("/utm", methods=["GET", "POST"])
+@admin_required
 def utm_generator():
     form = request.form if request.method == "POST" else {}
     error, url = None, None
@@ -202,6 +224,28 @@ def utm_generator():
     default_base = url_for("promo", _external=True)
     return render_template("utm.html", form=form, error=error, url=url, recent=recent,
                            campaigns=campaigns, default_base=default_base)
+
+
+# --- Login admin -----------------------------------------------------------------
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    error = None
+    next_url = request.values.get("next", "")
+    if not next_url.startswith("/") or next_url.startswith("//"):
+        next_url = url_for("dashboard")   # cegah redirect ke situs lain
+    if request.method == "POST":
+        password = request.form.get("password", "")
+        if hmac.compare_digest(password.encode(), ADMIN_PASSWORD.encode()):
+            session["is_admin"] = True
+            return redirect(next_url)
+        error = "Password salah."
+    return render_template("login.html", error=error, next_url=next_url)
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
 
 
 # --- Perintah CLI -----------------------------------------------------------

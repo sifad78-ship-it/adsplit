@@ -147,10 +147,11 @@ def by_channel():
     ads = _ad_by_source()
 
     rows = []
-    for source in sorted(set(counts) | set(ads)):
+    # Pengunjung tanpa UTM (mengetik alamat langsung) punya utm_source None
+    for source in sorted(set(counts) | set(ads), key=lambda s: (s is None, s or "")):
         imp, cost = ads.get(source, (0, 0))
         m = _metrics(counts.get(source, {}), imp, cost, revenue.get(source, 0))
-        m["source"] = source
+        m["source"] = source or "(tanpa UTM)"
         rows.append(m)
     rows.sort(key=lambda r: r["roas"] or 0, reverse=True)
     return rows

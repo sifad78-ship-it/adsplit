@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Login Admin{% endblock %}
+{% block width %}420px{% endblock %}
+{% block content %}
+<h1 class="h3 fw-bold mb-3">Login admin</h1>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<form method="post">
+  <input type="hidden" name="next" value="{{ next_url }}">
+  <div class="mb-3">
+    <label class="form-label" for="password">Password</label>
+    <input class="form-control" id="password" name="password" type="password" autofocus required>
+  </div>
+  <button class="btn btn-dark w-100" type="submit">Masuk</button>
+</form>
+{% endblock %}
