@@ -14,7 +14,9 @@ import uuid
 from flask import Flask, redirect, render_template, request, url_for
 
 import kpi
-from models import db, Event, Lead, Visitor
+import simulator
+import utm
+from models import Campaign, db, Event, Lead, UtmLink, Visitor
 
 app = Flask(__name__)
 
@@ -162,6 +164,44 @@ def dashboard():
         cities=kpi.segment_by_city(),
         ages=kpi.segment_by_age(),
     )
+
+
+# --- Simulator anggaran iklan ---------------------------------------------------
+@app.route("/simulator", methods=["GET", "POST"])
+def simulator_page():
+    values, errors, result, scen = simulator.defaults_from_data(), [], None, None
+    if request.method == "POST":
+        values, errors = simulator.parse_form(request.form)
+        if not errors:
+            result = simulator.simulate(**values)
+            scen = simulator.scenarios(**values)
+    return render_template("simulator.html", v=values, errors=errors, result=result, scen=scen)
+
+
+# --- Generator tautan UTM -------------------------------------------------------
+@app.route("/utm", methods=["GET", "POST"])
+def utm_generator():
+    form = request.form if request.method == "POST" else {}
+    error, url = None, None
+    if request.method == "POST":
+        url, error = utm.build_utm_url(
+            form.get("base_url"), form.get("utm_source"), form.get("utm_medium"),
+            form.get("utm_campaign"), form.get("utm_content"),
+        )
+        if url:
+            db.session.add(UtmLink(
+                utm_source=utm.slugify(form.get("utm_source")),
+                utm_medium=utm.slugify(form.get("utm_medium")),
+                utm_campaign=utm.slugify(form.get("utm_campaign")),
+                utm_content=utm.slugify(form.get("utm_content")) or None,
+                url=url,
+            ))
+            db.session.commit()
+    recent = UtmLink.query.order_by(UtmLink.id.desc()).limit(10).all()
+    campaigns = [c.name for c in Campaign.query.order_by(Campaign.name)]
+    default_base = url_for("promo", _external=True)
+    return render_template("utm.html", form=form, error=error, url=url, recent=recent,
+                           campaigns=campaigns, default_base=default_base)
 
 
 # --- Perintah CLI -----------------------------------------------------------

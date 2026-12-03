@@ -80,3 +80,15 @@ class Consent(db.Model):
     analytics = db.Column(db.Boolean, default=False)
     ads = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+class UtmLink(db.Model):
+    """Riwayat tautan UTM yang dibuat lewat generator."""
+    __tablename__ = "utm_links"
+    id = db.Column(db.Integer, primary_key=True)
+    utm_source = db.Column(db.String(50), nullable=False)
+    utm_medium = db.Column(db.String(50), nullable=False)
+    utm_campaign = db.Column(db.String(100), nullable=False)
+    utm_content = db.Column(db.String(100))
+    url = db.Column(db.String(500), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
