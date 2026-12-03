@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Dashboard AdSplit{% endblock %}
+{% block width %}1100px{% endblock %}
+{% block content %}
+
+<h1 class="fw-bold mb-1">Dashboard AdSplit</h1>
+<p class="text-muted">Ringkasan kinerja kampanye, uji A/B, kanal, dan segmentasi audiens.</p>
+
+{# ===== KPI utama ===== #}
+<div class="row g-3 mb-4">
+  {% for label, value in [
+      ("CTR", overall.ctr|pct),
+      ("Conversion Rate", overall.cr|pct),
+      ("CPA", overall.cpa|rupiah),
+      ("ROAS", overall.roas|ratio)] %}
+  <div class="col-6 col-md-3">
+    <div class="card h-100"><div class="card-body">
+      <div class="text-muted small">{{ label }}</div>
+      <div class="fs-3 fw-bold">{{ value }}</div>
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+<p class="text-muted small">
+  Biaya total {{ overall.cost|rupiah }} &middot; Pendapatan {{ overall.revenue|rupiah }} &middot;
+  Cost per Lead {{ overall.cpl|rupiah }}
+</p>
+
+{# ===== Funnel ===== #}
+<h2 class="h4 mt-5">Funnel pemasaran (AIDA)</h2>
+<div class="card mb-4"><div class="card-body">
+  <canvas id="funnelChart" height="90"></canvas>
+  <p class="text-muted small mt-2 mb-0">Skala logaritmik, karena jumlah Impression jauh lebih besar dari tahap lainnya.</p>
+</div></div>
+
+{# ===== Uji A/B ===== #}
+<h2 class="h4 mt-5">Pemenang uji A/B</h2>
+<p class="text-muted small">Metrik: {{ ab.metric }}</p>
+<div class="table-responsive">
+<table class="table table-bordered align-middle">
+  <thead class="table-light">
+    <tr><th>Varian</th><th>Visit</th><th>Lead</th><th>Lead Rate</th><th>Conversion</th><th>Conv. Rate</th><th>CPL</th><th>CPA</th><th>ROAS</th><th>Uplift</th></tr>
+  </thead>
+  <tbody>
+    {% for name, v in [("A", ab.a), ("B", ab.b)] %}
+    <tr {% if ab.leader == name %}class="table-success"{% endif %}>
+      <td><strong>{{ name }}</strong>{% if ab.winner == name %} &#127942;{% endif %}</td>
+      <td>{{ v.visits|num }}</td><td>{{ v.leads|num }}</td><td>{{ v.lead_rate|pct }}</td>
+      <td>{{ v.conversions|num }}</td><td>{{ v.cr|pct }}</td>
+      <td>{{ v.cpl|rupiah }}</td><td>{{ v.cpa|rupiah }}</td><td>{{ v.roas|ratio }}</td>
+      <td>{% if name == "B" %}{{ "%+.1f"|format(ab.uplift * 100 if ab.uplift is not none else 0) }}%{% else %}-{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<div class="alert {{ 'alert-success' if ab.significant else 'alert-warning' }}">
+  <strong>{{ ab.message }}</strong><br>
+  <span class="small">Uji Z dua proporsi: z = {{ "%.2f"|format(ab.z) }}, p-value = {{ "%.3f"|format(ab.p_value) }} (batas signifikan {{ ab.alpha }}).</span>
+</div>
+
+{# ===== Kanal ===== #}
+<h2 class="h4 mt-5">Perbandingan kanal</h2>
+<div class="table-responsive">
+<table class="table table-striped align-middle">
+  <thead class="table-light">
+    <tr><th>Kanal</th><th>Impression</th><th>Klik</th><th>CTR</th><th>Lead</th><th>Conv.</th><th>Conv. Rate</th><th>Biaya</th><th>CPA</th><th>ROAS</th></tr>
+  </thead>
+  <tbody>
+    {% for c in channels %}
+    <tr>
+      <td><strong>{{ c.source }}</strong></td>
+      <td>{{ c.impressions|num }}</td><td>{{ c.clicks|num }}</td><td>{{ c.ctr|pct }}</td>
+      <td>{{ c.leads|num }}</td><td>{{ c.conversions|num }}</td><td>{{ c.cr|pct }}</td>
+      <td>{{ c.cost|rupiah }}</td><td>{{ c.cpa|rupiah }}</td><td>{{ c.roas|ratio }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{# ===== Segmentasi ===== #}
+<h2 class="h4 mt-5">Segmentasi audiens</h2>
+<p class="text-muted small">Conversion rate segmen = conversion / lead di segmen tersebut.</p>
+<div class="row g-4">
+  {% for title, rows in [("Berdasarkan kota", cities), ("Berdasarkan kelompok usia", ages)] %}
+  <div class="col-md-6">
+    <h3 class="h6">{{ title }}</h3>
+    <table class="table table-sm">
+      <thead class="table-light"><tr><th>Segmen</th><th>Lead</th><th>Porsi</th><th>Conv.</th><th>Conv. Rate</th></tr></thead>
+      <tbody>
+        {% for r in rows %}
+        <tr><td>{{ r.segment }}</td><td>{{ r.leads|num }}</td><td>{{ r.share|pct(1) }}</td><td>{{ r.conversions|num }}</td><td>{{ r.cr|pct(1) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  const funnel = {{ funnel|tojson }};
+  new Chart(document.getElementById("funnelChart"), {
+    type: "bar",
+    data: {
+      labels: funnel.map(f => f[0]),
+      datasets: [{ label: "Jumlah", data: funnel.map(f => f[1]), backgroundColor: "#0d6efd" }]
+    },
+    options: {
+      indexAxis: "y",
+      scales: { x: { type: "logarithmic" } },
+      plugins: { legend: { display: false } }
+    }
+  });
+</script>
+{% endblock %}

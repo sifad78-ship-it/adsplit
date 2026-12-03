@@ -13,6 +13,7 @@ import uuid
 
 from flask import Flask, redirect, render_template, request, url_for
 
+import kpi
 from models import db, Event, Lead, Visitor
 
 app = Flask(__name__)
@@ -117,6 +118,50 @@ def convert():
             log_event(visitor, "conversion")
             db.session.commit()
     return render_template("thanks.html", converted=True)
+
+
+# --- Format tampilan (dipakai di template) ------------------------------------
+@app.template_filter("rupiah")
+def rupiah(value):
+    if value is None:
+        return "-"
+    return "Rp " + f"{round(value):,}".replace(",", ".")
+
+
+@app.template_filter("pct")
+def pct(value, digits=2):
+    if value is None:
+        return "-"
+    return f"{value * 100:.{digits}f}".replace(".", ",") + "%"
+
+
+@app.template_filter("num")
+def num(value):
+    if value is None:
+        return "-"
+    return f"{round(value):,}".replace(",", ".")
+
+
+@app.template_filter("ratio")
+def ratio(value):
+    if value is None:
+        return "-"
+    return f"{value:.2f}".replace(".", ",") + "x"
+
+
+# --- Dashboard admin -----------------------------------------------------------
+@app.route("/dashboard")
+def dashboard():
+    """Dashboard KPI. TODO: tambah login admin sebelum demo/online."""
+    return render_template(
+        "dashboard.html",
+        overall=kpi.overall(),
+        funnel=kpi.funnel(),
+        ab=kpi.ab_test(),
+        channels=kpi.by_channel(),
+        cities=kpi.segment_by_city(),
+        ages=kpi.segment_by_age(),
+    )
 
 
 # --- Perintah CLI -----------------------------------------------------------
