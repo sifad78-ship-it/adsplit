@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Daftar pendaftar - AdSplit{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <h1 class="h3 mb-3">Daftar pendaftar ({{ rows|length }})</h1>
+    {% if rows %}
+    <div class="table-responsive">
+      <table class="table table-sm table-striped align-middle">
+        <thead>
+          <tr>{% for h in rows[0].keys() %}<th>{{ h }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          {% for r in rows|reverse %}
+          <tr>{% for v in r.values() %}<td>{{ v }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p>Belum ada yang mendaftar. Isi form di halaman utama untuk mencoba.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

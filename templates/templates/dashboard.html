@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - AdSplit{% endblock %}
+{% block content %}
+<section class="py-4">
+  <div class="container">
+    <h1 class="h3 mb-4">Dashboard kampanye</h1>
+
+    {# kpi = {'A': {'ctr':..,'cr':..,'cpa':..,'roas':..}, 'B': {...}} #}
+    {% for v in ['A','B'] %}
+    <h2 class="h5 mt-4 mb-3">Varian {{ v }}</h2>
+    <div class="row g-3">
+      {% for label, key, fmt in [('CTR','ctr','pct'),('Conversion rate','cr','pct'),('CPA','cpa','rp'),('ROAS','roas','x')] %}
+      <div class="col-6 col-lg-3">
+        <div class="kpi-card">
+          <div class="kpi-label">{{ label }}</div>
+          <div class="kpi-value">
+            {% set val = kpi[v][key] if kpi and kpi.get(v) else None %}
+            {% if val is none %}-
+            {% elif fmt == 'pct' %}{{ '%.2f'|format(val * 100) }}%
+            {% elif fmt == 'rp' %}Rp {{ '{:,.0f}'.format(val).replace(',', '.') }}
+            {% else %}{{ '%.2f'|format(val) }}x{% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+
+    <h2 class="h5 mt-5 mb-3">Funnel per varian</h2>
+    <div class="kpi-card"><canvas id="funnelChart" height="110"></canvas></div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  // funnel = {'A': [click, visit, lead, conversion], 'B': [...]}
+  var funnel = {{ (funnel or {'A': [0,0,0,0], 'B': [0,0,0,0]}) | tojson }};
+  new Chart(document.getElementById('funnelChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Click', 'Visit', 'Lead', 'Conversion'],
+      datasets: [
+        { label: 'Varian A', data: funnel.A, backgroundColor: '#0e7c7b' },
+        { label: 'Varian B', data: funnel.B, backgroundColor: '#b5326b' }
+      ]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Tuang - Pagi yang lebih enak mulai dari sini{% endblock %}
+{% block body_class %}variant-b{% endblock %}
+{% block content %}
+{# Varian B: pendekatan emosional + bukti sosial, CTA "Coba gratis" #}
+<section class="hero py-5">
+  <div class="container">
+    <div class="row g-5 align-items-center flex-lg-row-reverse">
+      <div class="col-lg-5">
+        <div class="form-card">
+          <h2 class="h4 mb-3">Kirim paket pertamamu</h2>
+          {% set cta_text = "Coba gratis" %}
+          {% include "_lead_form.html" %}
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <h1 class="display-5">Pagi yang enak dimulai dari secangkir yang kamu seduh sendiri.</h1>
+        <p class="lead mt-3">Bergabung dengan 2.400+ pekerja muda yang sudah berhenti antre di kedai kopi.</p>
+        <figure class="quote mt-4">
+          <blockquote>Sekarang aku bangun lebih semangat, soalnya tahu ada kopi enak menunggu.</blockquote>
+          <figcaption>Rani, desainer di Bandung</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
