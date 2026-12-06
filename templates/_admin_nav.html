@@ -11,7 +11,11 @@
     <svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
     Generator UTM
   </a>
-  <a href="{{ url_for('promo') }}" target="_blank" rel="noopener">
+  <a href="{{ url_for('leads_page') }}" class="{{ 'active' if request.endpoint == 'leads_page' }}">
+    <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+    Daftar lead
+  </a>
+  <a href="{{ url_for('landing') }}" target="_blank" rel="noopener">
     <svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
     Lihat landing page
   </a>

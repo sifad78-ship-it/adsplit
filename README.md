@@ -59,12 +59,21 @@ Python 3.10+, Flask, Flask-SQLAlchemy, SQLite (pengembangan) atau MySQL/PostgreS
 
 | Alamat | Fungsi | Login |
 |---|---|---|
-| `/promo?utm_source=instagram&utm_medium=cpc&utm_campaign=promo_desember` | Landing page (varian A atau B) | tidak |
-| `/thanks` | Halaman terima kasih dan tombol konversi | tidak |
-| `/login` | Masuk admin | tidak |
+| `/promo?utm_source=instagram&utm_medium=cpc&utm_campaign=promo_desember` | Landing page A atau B (`?v=A` / `?v=B` untuk pratinjau tanpa pencatatan) | tidak |
+| `/terima-kasih` | Halaman terima kasih dan tombol konfirmasi langganan (conversion) | tidak |
+| `/privasi` | Kebijakan Privasi | tidak |
+| `/admin` | Pintu masuk admin (login lalu dashboard) | ya |
 | `/dashboard` | Dashboard KPI, funnel, uji A/B, kanal, segmentasi | ya |
+| `/leads` | Daftar lead | ya |
 | `/simulator` | Simulator anggaran iklan | ya |
 | `/utm` | Generator link UTM | ya |
+
+## Alur persetujuan cookie (UU PDP)
+
+1. Pengunjung membuka landing page. Varian A/B ditampilkan, tetapi **belum ada yang dicatat** dan belum ada cookie pelacak.
+2. Pengunjung menekan **Terima**: backend mencatat persetujuan di tabel `consents`, membuat pengunjung (varian + UTM), mencatat click dan visit, lalu memasang cookie `adsplit_vid`.
+3. Pengunjung menekan **Tolak**: hanya persetujuan yang dicatat, tanpa pelacakan.
+4. Mengisi form (dengan centang persetujuan) tetap bisa dilakukan walau banner ditolak; lead dicatat atas persetujuan eksplisit di form.
 
 ## Cara menguji varian A/B
 
@@ -112,7 +121,7 @@ PostgreSQL: gunakan `DATABASE_URL=postgresql://user:password@localhost:5432/adsp
 ## Desain
 
 Semua warna disimpan sebagai variabel di blok `:root` pada `static/css/adsplit.css`. Aksen tunggal adalah hijau sage (`--c-accent`);
-untuk mengganti brand cukup ubah nilai itu. Halaman admin memakai `admin_base.html` (sidebar), halaman publik memakai `base.html`.
+untuk mengganti brand cukup ubah nilai itu. Halaman admin memakai `admin_base.html` (sidebar); sisi pengunjung punya tema sendiri di `static/css/style.css` (brand fiktif "Tuang") lewat `public_base.html`.
 
 ## Rumus KPI
 
@@ -152,11 +161,16 @@ adsplit/
 ├── export_csv.py       # ekspor dataset ke CSV
 ├── requirements.txt
 ├── .env.example        # contoh konfigurasi
-├── templates/          # halaman HTML (base.html = halaman publik, admin_base.html = halaman admin)
-└── static/css/
-    ├── adsplit.css     # fondasi desain: warna (variabel), font, tombol, kartu, tabel
-    ├── admin.css       # tampilan sidebar dan dashboard admin
-    └── public.css      # tampilan landing page, banner consent, privasi (Orang B)
+├── templates/
+│   ├── public_base.html, landing_a.html, landing_b.html, _lead_form.html,
+│   │   _cookie_banner.html, thanks.html, privacy.html     # sisi pengunjung (Orang B)
+│   └── base.html, admin_base.html, dashboard.html, leads.html,
+│       simulator.html, utm.html, login.html, _admin_nav.html   # sisi admin (Orang A)
+└── static/
+    ├── css/style.css   # gaya sisi pengunjung (Orang B)
+    ├── css/adsplit.css # fondasi desain admin: warna (variabel), tombol, kartu, tabel
+    ├── css/admin.css   # sidebar dan dashboard admin
+    └── js/consent.js   # banner cookie
 ```
 
 ## Pembagian kerja

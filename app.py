@@ -15,12 +15,12 @@ import uuid
 from datetime import datetime
 from functools import wraps
 
-from flask import Flask, redirect, render_template, request, session, url_for
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
 import kpi
 import simulator
 import utm
-from models import Campaign, db, Event, Lead, UtmLink, Visitor
+from models import Campaign, Consent, db, Event, Lead, UtmLink, Visitor
 
 app = Flask(__name__)
 
@@ -69,94 +69,150 @@ def admin_required(view):
 
 
 # --- Halaman publik ---------------------------------------------------------
+# Nama endpoint (landing, submit_lead, thanks, privacy, api_consent) sengaja sama dengan
+# yang dipakai template Orang B, jadi url_for('...') di template-nya langsung bekerja.
+UTM_KEYS = ("utm_source", "utm_medium", "utm_campaign", "utm_content")
+
+
+def clean(value, limit):
+    return (value or "").strip()[:limit]
+
+
+def utm_from(source):
+    """Ambil parameter UTM dari args/form/json."""
+    return {k: clean(source.get(k), 100) for k in UTM_KEYS}
+
+
+def create_visitor(variant, utm):
+    """Pengunjung baru = 1 click + 1 visit (reload tidak menambah hitungan)."""
+    visitor = Visitor(
+        cookie_id=uuid.uuid4().hex, variant=variant,
+        utm_source=utm.get("utm_source") or None,
+        utm_medium=utm.get("utm_medium") or None,
+        utm_campaign=utm.get("utm_campaign") or None,
+    )
+    db.session.add(visitor)
+    db.session.flush()
+    log_event(visitor, "click")
+    log_event(visitor, "visit")
+    return visitor
+
+
+def remember_visitor(response, visitor):
+    response.set_cookie(COOKIE_NAME, visitor.cookie_id, max_age=COOKIE_MAX_AGE, samesite="Lax")
+
+
 @app.route("/")
 def home():
-    """
-    Alamat utama web.
-      - Pengunjung biasa  -> landing page (/promo)
-      - Admin yang sudah login -> dashboard
-    """
+    """Pengunjung -> landing page. Admin yang sudah login -> dashboard."""
     if session.get("is_admin"):
         return redirect(url_for("dashboard"))
-    return redirect(url_for("promo"))
+    return redirect(url_for("landing"))
 
 
 @app.route("/admin")
 def admin_entry():
-    """
-    Pintu masuk admin (bookmark alamat ini).
-    Belum login -> halaman login, setelah login otomatis masuk dashboard.
-    Sudah login -> langsung dashboard.
-    """
-    return redirect(url_for("dashboard"))   # dashboard dilindungi admin_required
+    """Pintu masuk admin: belum login -> halaman login, lalu otomatis ke dashboard."""
+    return redirect(url_for("dashboard"))
 
 
-@app.route("/promo")
-def promo():
-    """Landing page. Pengunjung baru diacak ke varian A/B, UTM disimpan."""
+@app.route("/promo", endpoint="landing")
+def landing():
+    """
+    Landing page A/B. Pengunjung HANYA dicatat dan diberi cookie adsplit_vid setelah
+    menekan "Terima" di banner cookie. Tambahkan ?v=A atau ?v=B untuk pratinjau tanpa pencatatan.
+    """
+    utm = utm_from(request.args)
     visitor = get_current_visitor()
-    is_new = visitor is None
+    preview = request.args.get("v")
+    new_visitor = False
 
-    if is_new:
-        visitor = Visitor(
-            cookie_id=uuid.uuid4().hex,
-            variant=random.choice(["A", "B"]),  # pembagian acak 50:50
-            utm_source=request.args.get("utm_source"),
-            utm_medium=request.args.get("utm_medium"),
-            utm_campaign=request.args.get("utm_campaign"),
-        )
-        db.session.add(visitor)
-        db.session.flush()  # supaya visitor.id terisi
-        # Pengunjung baru = 1 click + 1 visit (reload halaman tidak menambah hitungan)
-        log_event(visitor, "click")
-        log_event(visitor, "visit")
+    if preview in ("A", "B"):
+        variant = preview
+    elif visitor is not None:
+        variant = visitor.variant
+    elif request.cookies.get("consent") == "accepted":
+        visitor = create_visitor(random.choice(["A", "B"]), utm)
         db.session.commit()
+        variant, new_visitor = visitor.variant, True
+    else:
+        variant = random.choice(["A", "B"])   # belum setuju: tampilkan saja, jangan catat
 
-    # Halaman sama, isi beda: template memilih tampilan berdasarkan variant
-    response = app.make_response(render_template("landing.html", variant=visitor.variant))
-    if is_new:
-        # TODO (Orang B): cookie ini baru boleh dipasang setelah user setuju di banner consent
-        response.set_cookie(COOKIE_NAME, visitor.cookie_id, max_age=COOKIE_MAX_AGE, samesite="Lax")
+    page = "landing_a.html" if variant == "A" else "landing_b.html"
+    response = app.make_response(render_template(page, variant=variant, utm=utm))
+    if new_visitor:
+        remember_visitor(response, visitor)
     return response
 
 
-@app.route("/lead", methods=["POST"])
-def lead():
-    """Terima form lead capture."""
+@app.route("/api/consent", methods=["POST"])
+def api_consent():
+    """Dipanggil consent.js saat pengunjung menekan Terima/Tolak."""
+    data = request.get_json(silent=True) or {}
+    accepted = data.get("choice") == "accepted"
     visitor = get_current_visitor()
-    if visitor is None:
-        return redirect(url_for("promo"))
+    response = jsonify(ok=True)
 
-    # Satu pengunjung hanya dihitung 1 lead
-    if visitor.lead is None:
-        age_raw = request.form.get("age", "").strip()
+    if accepted and visitor is None:
+        variant = data.get("variant") if data.get("variant") in ("A", "B") else random.choice(["A", "B"])
+        visitor = create_visitor(variant, utm_from(data))
+        remember_visitor(response, visitor)
+    if not accepted and visitor is not None:
+        response.delete_cookie(COOKIE_NAME)    # cabut persetujuan = hapus pengenal
+
+    db.session.add(Consent(cookie_id=visitor.cookie_id if visitor else None, analytics=accepted, ads=accepted))
+    db.session.commit()
+    return response
+
+
+@app.route("/lead", methods=["POST"], endpoint="submit_lead")
+def submit_lead():
+    """Form pendaftaran. Checkbox 'setuju' adalah persetujuan eksplisit atas pemrosesan datanya."""
+    if not request.form.get("setuju"):
+        return redirect(url_for("landing"))
+
+    visitor = get_current_visitor()
+    if visitor is None:   # menolak/belum menjawab banner, tapi mengisi form dengan persetujuan sendiri
+        variant = request.form.get("variant")
+        visitor = create_visitor(variant if variant in ("A", "B") else random.choice(["A", "B"]),
+                                 utm_from(request.form))
+
+    nama = clean(request.form.get("nama"), 100)
+    if visitor.lead is None:   # satu pengunjung = satu lead
+        usia = clean(request.form.get("usia"), 3)
         db.session.add(Lead(
-            visitor_id=visitor.id,
-            name=request.form.get("name", "").strip(),
-            email=request.form.get("email", "").strip(),
-            city=request.form.get("city", "").strip(),
-            age=int(age_raw) if age_raw.isdigit() else None,
+            visitor_id=visitor.id, name=nama, email=clean(request.form.get("email"), 120),
+            city=clean(request.form.get("kota"), 80), age=int(usia) if usia.isdigit() else None,
         ))
         log_event(visitor, "lead")
-        db.session.commit()
+    db.session.commit()
+
+    session["lead_visitor"] = visitor.id
+    session["lead_name"] = nama
     return redirect(url_for("thanks"))
 
 
-@app.route("/thanks")
+@app.route("/terima-kasih", endpoint="thanks")
 def thanks():
-    return render_template("thanks.html")
+    return render_template("thanks.html", nama=session.get("lead_name", ""), converted=False)
 
 
 @app.route("/convert", methods=["POST"])
 def convert():
-    """Aksi akhir (misalnya klik 'Ambil Promo'). Dicatat sekali per pengunjung."""
+    """Aksi akhir (konfirmasi langganan). Dicatat sekali per pengunjung yang sudah menjadi lead."""
     visitor = get_current_visitor()
-    if visitor is not None:
-        sudah = Event.query.filter_by(visitor_id=visitor.id, event_type="conversion").first()
-        if sudah is None:
+    if visitor is None and session.get("lead_visitor"):
+        visitor = db.session.get(Visitor, session["lead_visitor"])
+    if visitor is not None and visitor.lead is not None:
+        if Event.query.filter_by(visitor_id=visitor.id, event_type="conversion").first() is None:
             log_event(visitor, "conversion")
             db.session.commit()
-    return render_template("thanks.html", converted=True)
+    return render_template("thanks.html", nama=session.get("lead_name", ""), converted=True)
+
+
+@app.route("/privasi", endpoint="privacy")
+def privacy():
+    return render_template("privacy.html")
 
 
 # --- Format tampilan (dipakai di template) ------------------------------------
@@ -220,6 +276,15 @@ def dashboard():
     )
 
 
+# --- Daftar lead (admin) ---------------------------------------------------------
+@app.route("/leads")
+@admin_required
+def leads_page():
+    rows = (db.session.query(Lead, Visitor).join(Visitor, Visitor.id == Lead.visitor_id)
+            .order_by(Lead.id.desc()).limit(300).all())
+    return render_template("leads.html", rows=rows, total=Lead.query.count())
+
+
 # --- Simulator anggaran iklan ---------------------------------------------------
 @app.route("/simulator", methods=["GET", "POST"])
 @admin_required
@@ -255,7 +320,7 @@ def utm_generator():
             db.session.commit()
     recent = UtmLink.query.order_by(UtmLink.id.desc()).limit(10).all()
     campaigns = [c.name for c in Campaign.query.order_by(Campaign.name)]
-    default_base = url_for("promo", _external=True)
+    default_base = url_for("landing", _external=True)
     return render_template("utm.html", form=form, error=error, url=url, recent=recent,
                            campaigns=campaigns, default_base=default_base)
 

@@ -1,0 +1,15 @@
+<div id="cookie-banner" class="cookie-banner" role="dialog" aria-label="Persetujuan cookie" hidden
+     data-variant="{{ variant|default('') }}"
+     data-utm-source="{{ (utm or {}).get('utm_source', '') }}" data-utm-medium="{{ (utm or {}).get('utm_medium', '') }}"
+     data-utm-campaign="{{ (utm or {}).get('utm_campaign', '') }}" data-utm-content="{{ (utm or {}).get('utm_content', '') }}">
+  <div class="container d-flex flex-wrap align-items-center gap-3">
+    <p class="mb-0 small flex-grow-1">
+      Kami memakai cookie untuk mengingat versi halaman yang kamu lihat dan mengukur iklan.
+      Baca <a href="{{ url_for('privacy') }}">Kebijakan Privasi</a>.
+    </p>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-sm btn-outline-light" data-consent="rejected">Tolak</button>
+      <button type="button" class="btn btn-sm btn-light" data-consent="accepted">Terima</button>
+    </div>
+  </div>
+</div>

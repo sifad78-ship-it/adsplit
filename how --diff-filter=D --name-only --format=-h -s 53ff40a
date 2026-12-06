@@ -1,0 +1,15 @@
+d4f55e9 sitisaniahnursyamsiah-blip Add files via upload
+
+A	templates/preview_app.py
+A	templates/requirements.txt
+A	templates/static/css/style.css
+A	templates/static/js/consent.js
+A	templates/templates/_cookie_banner.html
+A	templates/templates/_lead_form.html
+A	templates/templates/base.html
+A	templates/templates/dashboard.html
+A	templates/templates/landing_a.html
+A	templates/templates/landing_b.html
+A	templates/templates/leads.html
+A	templates/templates/privacy.html
+A	templates/templates/thanks.html

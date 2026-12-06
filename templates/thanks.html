@@ -1,14 +1,19 @@
-{% extends "base.html" %}
-{% block title %}Terima kasih{% endblock %}
+{% extends "public_base.html" %}
+{% block title %}Terima kasih - Tuang{% endblock %}
 {% block content %}
-{% if converted %}
-  <h1 class="fw-bold">Promo berhasil diklaim</h1>
-  <p class="lead">Aksi akhirmu sudah tercatat sebagai konversi.</p>
-{% else %}
-  <h1 class="fw-bold">Terima kasih sudah mendaftar</h1>
-  <p class="lead">Klik tombol di bawah untuk mengklaim promomu.</p>
-  <form method="post" action="{{ url_for('convert') }}">
-    <button class="btn btn-dark btn-lg" type="submit">Klaim promo</button>
-  </form>
-{% endif %}
+<section class="py-5">
+  <div class="container narrow">
+    {% if converted %}
+    <h1 class="h2">Langganan terkonfirmasi, {{ nama or 'sobat kopi' }}.</h1>
+    <p class="lead mt-3">Paket pertamamu sedang kami siapkan. Cek email kamu dalam 1 hari kerja.</p>
+    {% else %}
+    <h1 class="h2">Terima kasih, {{ nama or 'sobat kopi' }}.</h1>
+    <p class="lead mt-3">Data kamu sudah kami terima. Satu langkah lagi: konfirmasi langgananmu.</p>
+    <form method="post" action="{{ url_for('convert') }}">
+      <button type="submit" class="btn btn-cta mt-2">Konfirmasi langganan</button>
+    </form>
+    {% endif %}
+    <a href="{{ url_for('landing') }}" class="btn btn-outline-dark mt-4">Kembali ke beranda</a>
+  </div>
+</section>
 {% endblock %}

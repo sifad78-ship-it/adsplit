@@ -1,0 +1,28 @@
+{% extends "public_base.html" %}
+{% block title %}Tuang - Kopi segar tiap bulan, lebih hemat{% endblock %}
+{% block body_class %}variant-a{% endblock %}
+{% block content %}
+{# Varian A: pendekatan rasional (harga dan kepraktisan), CTA "Daftar sekarang" #}
+<section class="hero py-5">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-7">
+        <h1 class="display-5">Kopi segar sampai rumah, 30% lebih hemat dari beli di kafe.</h1>
+        <p class="lead mt-3">Pilih biji kopi, kami kirim tiap bulan. Tanpa kontrak, bisa berhenti kapan saja.</p>
+        <ul class="facts list-unstyled mt-4">
+          <li><strong>Rp 89.000</strong> per kiriman 250 gram</li>
+          <li><strong>Ongkir gratis</strong> ke seluruh Pulau Jawa</li>
+          <li><strong>Roasting</strong> maksimal 7 hari sebelum dikirim</li>
+        </ul>
+      </div>
+      <div class="col-lg-5">
+        <div class="form-card">
+          <h2 class="h4 mb-3">Daftar langganan</h2>
+          {% set cta_text = "Daftar sekarang" %}
+          {% include "_lead_form.html" %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
