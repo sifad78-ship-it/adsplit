@@ -71,7 +71,24 @@ def admin_required(view):
 # --- Halaman publik ---------------------------------------------------------
 @app.route("/")
 def home():
+    """
+    Alamat utama web.
+      - Pengunjung biasa  -> landing page (/promo)
+      - Admin yang sudah login -> dashboard
+    """
+    if session.get("is_admin"):
+        return redirect(url_for("dashboard"))
     return redirect(url_for("promo"))
+
+
+@app.route("/admin")
+def admin_entry():
+    """
+    Pintu masuk admin (bookmark alamat ini).
+    Belum login -> halaman login, setelah login otomatis masuk dashboard.
+    Sudah login -> langsung dashboard.
+    """
+    return redirect(url_for("dashboard"))   # dashboard dilindungi admin_required
 
 
 @app.route("/promo")
@@ -246,6 +263,8 @@ def utm_generator():
 # --- Login admin -----------------------------------------------------------------
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    if session.get("is_admin"):
+        return redirect(url_for("dashboard"))   # sudah login, tidak perlu form lagi
     error = None
     next_url = request.values.get("next", "")
     if not next_url.startswith("/") or next_url.startswith("//"):
