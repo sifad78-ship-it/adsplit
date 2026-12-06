@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block head %}<link href="{{ url_for('static', filename='css/admin.css') }}" rel="stylesheet">{% endblock %}
+{% block layout %}
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">A</span> AdSplit</div>
+    {% include "_admin_nav.html" %}
+  </aside>
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

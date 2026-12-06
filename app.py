@@ -12,6 +12,7 @@ import hmac
 import os
 import random
 import uuid
+from datetime import datetime
 from functools import wraps
 
 from flask import Flask, redirect, render_template, request, session, url_for
@@ -170,17 +171,33 @@ def ratio(value):
     return f"{value:.2f}".replace(".", ",") + "x"
 
 
+def greeting():
+    """Sapaan sesuai jam di laptop."""
+    hour = datetime.now().hour
+    if hour < 11:
+        return "Selamat pagi"
+    if hour < 15:
+        return "Selamat siang"
+    if hour < 18:
+        return "Selamat sore"
+    return "Selamat malam"
+
+
 # --- Dashboard admin -----------------------------------------------------------
 @app.route("/dashboard")
 @admin_required
 def dashboard():
     """Dashboard KPI. TODO: tambah login admin sebelum demo/online."""
+    channels = kpi.by_channel()
+    max_roas = max([c["roas"] or 0 for c in channels] or [1]) or 1
     return render_template(
         "dashboard.html",
+        greeting=greeting(),
         overall=kpi.overall(),
-        funnel=kpi.funnel(),
+        funnel=kpi.funnel_steps(),
         ab=kpi.ab_test(),
-        channels=kpi.by_channel(),
+        channels=channels,
+        max_roas=max_roas,
         cities=kpi.segment_by_city(),
         ages=kpi.segment_by_age(),
     )

@@ -1,0 +1,76 @@
+/* ==========================================================================
+   admin.css - Tampilan khusus sisi admin (milik Orang A)
+   ========================================================================== */
+.app { display: grid; grid-template-columns: 236px 1fr; min-height: 100vh; }
+
+/* Sidebar */
+.sidebar {
+  position: sticky; top: 0; height: 100vh;
+  background: var(--c-surface); border-right: 1px solid var(--c-border);
+  padding: 1.5rem 1rem; display: flex; flex-direction: column;
+}
+.brand { display: flex; align-items: center; gap: .6rem; font-weight: 600; font-size: 1.1rem; padding: 0 .5rem 1.5rem; }
+.brand-mark {
+  width: 28px; height: 28px; border-radius: 8px; background: var(--c-accent);
+  display: grid; place-items: center; color: #fff; font-size: .8rem; font-weight: 600;
+}
+.side-nav { display: flex; flex-direction: column; gap: .2rem; }
+.side-nav a, .side-foot a {
+  display: flex; align-items: center; gap: .65rem; padding: .55rem .75rem;
+  border-radius: var(--radius-sm); color: var(--c-muted); text-decoration: none; font-weight: 500; font-size: .92rem;
+}
+.side-nav a:hover, .side-foot a:hover { background: var(--c-bg); color: var(--c-text); }
+.side-nav a.active { background: var(--c-accent-soft); color: var(--c-accent); }
+.side-nav svg, .side-foot svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.side-foot { margin-top: auto; border-top: 1px solid var(--c-border); padding-top: .75rem; }
+
+.main { min-width: 0; padding: 2.25rem clamp(1rem, 4vw, 3rem) 4rem; width: 100%; max-width: 1180px; }
+
+/* Kartu pemenang A/B */
+.ab-head { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: .5rem; }
+.ab-headline { font-size: 1.15rem; font-weight: 600; margin: 0 0 1.25rem; max-width: 46rem; }
+.ab-row { display: grid; grid-template-columns: 2rem 1fr 4.5rem; align-items: center; gap: .75rem; margin-bottom: .6rem; }
+.ab-name { font-weight: 600; }
+.ab-track { height: 12px; background: var(--c-bg); border-radius: 999px; overflow: hidden; }
+.ab-fill { display: block; height: 100%; border-radius: 999px; }
+.ab-a { background: var(--c-a); }
+.ab-b { background: var(--c-accent); }
+.ab-val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ab-stats { display: flex; flex-wrap: wrap; gap: 2rem; margin-top: 1.25rem; }
+.ab-stats div { font-size: .8rem; color: var(--c-muted); }
+.ab-stats strong { display: block; font-size: 1.05rem; color: var(--c-text); font-weight: 600; margin-top: .1rem; }
+details.more { margin-top: 1.25rem; }
+details.more summary { cursor: pointer; color: var(--c-accent); font-size: .875rem; font-weight: 500; }
+details.more[open] summary { margin-bottom: .75rem; }
+
+/* Funnel */
+.funnel-row { display: grid; grid-template-columns: 6.5rem 1fr 5.5rem 4rem; align-items: center; gap: .75rem; margin-bottom: .55rem; }
+.funnel-label { font-size: .9rem; }
+.funnel-track { height: 22px; background: var(--c-bg); border-radius: 6px; overflow: hidden; }
+.funnel-track i { display: block; height: 100%; background: var(--c-accent); border-radius: 6px; opacity: .85; }
+.funnel-val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.funnel-rate { text-align: right; font-size: .8rem; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+
+/* Batang kecil ROAS di tabel kanal */
+.roas { display: flex; align-items: center; gap: .6rem; min-width: 9rem; }
+.roas .num { width: 3.6rem; font-weight: 600; }
+.roas .bar { flex: 1; height: 8px; background: var(--c-bg); border-radius: 999px; overflow: hidden; }
+.roas .bar i { display: block; height: 100%; background: var(--c-accent); border-radius: 999px; }
+.roas .bar.low i { background: var(--c-bad); }
+
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 1rem; }
+.two-col > * { min-width: 0; }
+
+/* Halaman login */
+.auth-card { margin-top: 12vh; }
+
+/* Layar kecil: sidebar menjadi bilah di atas */
+@media (max-width: 820px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; flex-direction: row; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .75rem 1rem; border-right: 0; border-bottom: 1px solid var(--c-border); }
+  .brand { padding: 0 .5rem 0 0; }
+  .side-nav { flex-direction: row; flex-wrap: wrap; }
+  .side-foot { margin: 0 0 0 auto; border: 0; padding: 0; }
+  .funnel-row { grid-template-columns: 5.5rem 1fr 4.5rem; }
+  .funnel-rate { display: none; }
+}

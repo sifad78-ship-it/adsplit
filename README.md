@@ -79,7 +79,7 @@ Buka link `/promo?...` di jendela biasa, lalu di jendela **incognito**. Pembagia
 | `leads` (pelanggan) | 172 | minimal 100 |
 | `events` (interaksi funnel) | 3.826 | minimal 500 |
 | `visitors` | 1.800 | |
-| `ad_costs` | 302 | |
+| `ad_costs` | 294 | |
 | `consents` | 1.800 | |
 | `campaigns` | 2 | |
 
@@ -108,6 +108,11 @@ PostgreSQL: gunakan `DATABASE_URL=postgresql://user:password@localhost:5432/adsp
 - **Dump SQL MySQL**: `mysqldump -u root -p adsplit > adsplit_dump.sql`
   (atau lewat phpMyAdmin/MySQL Workbench: *Export*).
 - **Memulihkan dump**: `mysql -u root -p adsplit < adsplit_dump.sql`
+
+## Desain
+
+Semua warna disimpan sebagai variabel di blok `:root` pada `static/css/adsplit.css`. Aksen tunggal adalah hijau sage (`--c-accent`);
+untuk mengganti brand cukup ubah nilai itu. Halaman admin memakai `admin_base.html` (sidebar), halaman publik memakai `base.html`.
 
 ## Rumus KPI
 
@@ -147,8 +152,11 @@ adsplit/
 ├── export_csv.py       # ekspor dataset ke CSV
 ├── requirements.txt
 ├── .env.example        # contoh konfigurasi
-├── templates/          # halaman HTML
-└── static/             # CSS, gambar, JS
+├── templates/          # halaman HTML (base.html = halaman publik, admin_base.html = halaman admin)
+└── static/css/
+    ├── adsplit.css     # fondasi desain: warna (variabel), font, tombol, kartu, tabel
+    ├── admin.css       # tampilan sidebar dan dashboard admin
+    └── public.css      # tampilan landing page, banner consent, privasi (Orang B)
 ```
 
 ## Pembagian kerja

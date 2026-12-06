@@ -1,15 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Login Admin{% endblock %}
+{% block title %}Masuk · AdSplit{% endblock %}
 {% block width %}420px{% endblock %}
+{% block footer %}{% endblock %}
 {% block content %}
-<h1 class="h3 fw-bold mb-3">Login admin</h1>
-{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
-<form method="post">
-  <input type="hidden" name="next" value="{{ next_url }}">
-  <div class="mb-3">
-    <label class="form-label" for="password">Password</label>
-    <input class="form-control" id="password" name="password" type="password" autofocus required>
+<div class="auth-card" style="margin-top: 10vh;">
+  <div class="d-flex align-items-center gap-2 mb-4" style="font-weight: 600; font-size: 1.1rem;">
+    <span style="width:28px;height:28px;border-radius:8px;background:var(--c-accent);color:#fff;display:grid;place-items:center;font-size:.8rem;">A</span>
+    AdSplit
   </div>
-  <button class="btn btn-dark w-100" type="submit">Masuk</button>
-</form>
+  <div class="panel">
+    <h1 class="h4 fw-semibold mb-1">Masuk admin</h1>
+    <p class="text-muted mb-4" style="font-size:.9rem;">Masukkan password untuk membuka dashboard.</p>
+    {% if error %}<div class="note note-bad mb-3">{{ error }}</div>{% endif %}
+    <form method="post">
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <label class="form-label" for="password">Password</label>
+      <input class="form-control mb-3" id="password" name="password" type="password" autofocus required>
+      <button class="btn btn-accent w-100" type="submit">Masuk</button>
+    </form>
+  </div>
+</div>
 {% endblock %}

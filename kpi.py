@@ -125,6 +125,26 @@ def funnel():
     return [(label, counts.get(key, 0)) for key, label in FUNNEL_LABELS]
 
 
+def funnel_steps():
+    """
+    Funnel untuk tampilan: tiap tahap berisi jumlah, lebar batang (skala logaritmik,
+    karena Impression jauh lebih besar dari tahap lain), dan persentase dari tahap sebelumnya.
+    """
+    rows = funnel()
+    top = max((v for _, v in rows), default=0)
+    steps, prev = [], None
+    for label, value in rows:
+        width = 100 * math.log10(value + 1) / math.log10(top + 1) if top > 1 else 0
+        steps.append({
+            "label": label,
+            "value": value,
+            "width": max(width, 3) if value else 0,
+            "step_rate": _div(value, prev) if prev is not None else None,
+        })
+        prev = value
+    return steps
+
+
 def by_variant():
     """KPI per varian A/B. Biaya dibagi sesuai porsi klik tiap varian."""
     _, total_cost = _ad_totals()

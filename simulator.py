@@ -45,7 +45,7 @@ def parse_form(form):
         except ValueError:
             errors.append(f"{label} harus berupa angka.")
             continue
-        values[key] = number
+        values[key] = int(number) if number.is_integer() else number   # 5000000.0 -> 5000000
 
     if errors:
         return values, errors

@@ -22,7 +22,7 @@ import math
 import random
 import uuid
 from collections import Counter, defaultdict
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 from faker import Faker
 
@@ -33,9 +33,7 @@ SEED = 42
 N_VISITORS = 1800
 DAYS = 30
 
-random.seed(SEED)
 fake = Faker("id_ID")
-Faker.seed(SEED)
 
 # Karakter tiap kanal: porsi trafik, pengali konversi, biaya per klik (Rp), CTR iklan
 SOURCES = {
@@ -82,8 +80,14 @@ def age_multiplier(age):
 
 
 def random_time():
-    """Waktu acak dalam DAYS hari terakhir."""
-    return datetime.utcnow() - timedelta(
+    """
+    Waktu acak dalam DAYS hari terakhir.
+    Dihitung mundur dari AKHIR hari ini (23:59), sehingga tanggal yang dihasilkan hanya
+    bergantung pada tanggal hari ini, bukan jam saat script dijalankan. Dengan begitu
+    pengelompokan data per hari (dan angka biaya/impression) selalu sama.
+    """
+    today_end = datetime.combine(datetime.utcnow().date(), time(23, 59))
+    return today_end - timedelta(
         days=random.randint(0, DAYS - 1),
         hours=random.randint(0, 23),
         minutes=random.randint(0, 59),
@@ -91,6 +95,8 @@ def random_time():
 
 
 def main():
+    random.seed(SEED)       # di dalam main() agar setiap pemanggilan menghasilkan data yang sama
+    Faker.seed(SEED)
     with app.app_context():
         db.create_all()  # aman dijalankan walau tabel sudah ada
 

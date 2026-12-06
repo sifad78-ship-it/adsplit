@@ -1,15 +1,15 @@
-{% extends "base.html" %}
-{% block title %}Generator Link UTM{% endblock %}
-{% block width %}1000px{% endblock %}
+{% extends "admin_base.html" %}
+{% block title %}Generator UTM · AdSplit{% endblock %}
 {% block content %}
-{% include "_admin_nav.html" %}
 
-<h1 class="fw-bold mb-1">Generator link UTM</h1>
-<p class="text-muted">Buat tautan iklan yang melacak sumber, media, dan kampanye. Teks otomatis dijadikan huruf kecil dengan garis bawah.</p>
+<header class="page-head">
+  <h1 class="page-title">Generator link UTM</h1>
+  <p class="page-sub">Buat tautan iklan yang melacak sumber, media, dan kampanye. Teks otomatis menjadi huruf kecil dengan garis bawah.</p>
+</header>
 
-{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+{% if error %}<div class="note note-bad mb-3">{{ error }}</div>{% endif %}
 
-<form method="post" class="card card-body mb-4">
+<form method="post" class="panel">
   <div class="row g-3">
     <div class="col-12">
       <label class="form-label" for="base_url">URL tujuan</label>
@@ -29,43 +29,50 @@
       <datalist id="campaign-list">{% for c in campaigns %}<option value="{{ c }}">{% endfor %}</datalist>
     </div>
     <div class="col-12">
-      <label class="form-label" for="utm_content">utm_content (opsional, misalnya nama influencer atau materi iklan)</label>
+      <label class="form-label" for="utm_content">utm_content <span class="text-muted fw-normal">(opsional, misalnya nama influencer atau materi iklan)</span></label>
       <input class="form-control" id="utm_content" name="utm_content" value="{{ form.get('utm_content', '') }}">
     </div>
   </div>
-  <button class="btn btn-primary mt-3 align-self-start" type="submit">Buat link</button>
+  <button class="btn btn-accent mt-4" type="submit">Buat link</button>
 </form>
 
 {% if url %}
-<div class="alert alert-success">
-  <div class="fw-bold mb-1">Link berhasil dibuat</div>
+<div class="note note-good mt-3">
+  <div class="fw-semibold mb-2">Link berhasil dibuat</div>
   <div class="input-group">
     <input class="form-control" id="result-url" value="{{ url }}" readonly>
-    <button class="btn btn-outline-dark" type="button" onclick="copyUrl()">Salin</button>
+    <button class="btn btn-quiet" type="button" onclick="copyUrl(this)">Salin</button>
   </div>
 </div>
 {% endif %}
 
-<h2 class="h5 mt-4">Link terbaru</h2>
-{% if recent %}
-<div class="table-responsive">
-<table class="table table-sm">
-  <thead class="table-light"><tr><th>Dibuat</th><th>Source</th><th>Medium</th><th>Campaign</th><th>Link</th></tr></thead>
-  <tbody>
-    {% for r in recent %}
-    <tr><td>{{ r.created_at.strftime("%d/%m/%Y %H:%M") }}</td><td>{{ r.utm_source }}</td><td>{{ r.utm_medium }}</td><td>{{ r.utm_campaign }}</td>
-        <td class="text-break small">{{ r.url }}</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
-</div>
-{% else %}<p class="text-muted">Belum ada link yang dibuat.</p>{% endif %}
+<section class="section">
+  <h2 class="section-title">Link terbaru</h2>
+  <div class="panel mt-3">
+    {% if recent %}
+    <div class="table-wrap">
+      <table class="table-clean">
+        <thead><tr><th>Dibuat</th><th>Source</th><th>Medium</th><th>Campaign</th><th>Link</th></tr></thead>
+        <tbody>
+          {% for r in recent %}
+          <tr><td class="text-nowrap">{{ r.created_at.strftime("%d/%m/%Y %H:%M") }}</td><td>{{ r.utm_source }}</td><td>{{ r.utm_medium }}</td><td>{{ r.utm_campaign }}</td>
+              <td class="text-break small">{{ r.url }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="text-muted mb-0">Belum ada link yang dibuat.</p>{% endif %}
+  </div>
+</section>
 
 <script>
-  function copyUrl() {
+  function copyUrl(btn) {
     const el = document.getElementById("result-url");
     el.select();
-    navigator.clipboard.writeText(el.value);
+    navigator.clipboard.writeText(el.value).then(function () {
+      btn.textContent = "Tersalin";
+      setTimeout(function () { btn.textContent = "Salin"; }, 1500);
+    });
   }
 </script>
 {% endblock %}

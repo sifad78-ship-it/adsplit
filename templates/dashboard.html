@@ -1,118 +1,158 @@
-{% extends "base.html" %}
-{% block title %}Dashboard AdSplit{% endblock %}
-{% block width %}1100px{% endblock %}
+{% extends "admin_base.html" %}
+{% block title %}Dashboard · AdSplit{% endblock %}
 {% block content %}
-{% include "_admin_nav.html" %}
 
-<h1 class="fw-bold mb-1">Dashboard AdSplit</h1>
-<p class="text-muted">Ringkasan kinerja kampanye, uji A/B, kanal, dan segmentasi audiens.</p>
+<header class="page-head">
+  <h1 class="page-title">{{ greeting }}</h1>
+  <p class="page-sub">Ringkasan kinerja seluruh kampanye.</p>
+</header>
 
-{# ===== KPI utama ===== #}
-<div class="row g-3 mb-4">
-  {% for label, value in [
-      ("CTR", overall.ctr|pct),
-      ("Conversion Rate", overall.cr|pct),
-      ("CPA", overall.cpa|rupiah),
-      ("ROAS", overall.roas|ratio)] %}
-  <div class="col-6 col-md-3">
-    <div class="card h-100"><div class="card-body">
-      <div class="text-muted small">{{ label }}</div>
-      <div class="fs-3 fw-bold">{{ value }}</div>
-    </div></div>
-  </div>
-  {% endfor %}
-</div>
-<p class="text-muted small">
-  Biaya total {{ overall.cost|rupiah }} &middot; Pendapatan {{ overall.revenue|rupiah }} &middot;
-  Cost per Lead {{ overall.cpl|rupiah }}
+{# ===== Empat KPI utama ===== #}
+<section class="kpi-grid" aria-label="KPI utama">
+  <article class="kpi">
+    <div class="kpi-label">CTR</div>
+    <div class="kpi-value">{{ overall.ctr|pct }}</div>
+    <div class="kpi-hint">klik ÷ impression</div>
+  </article>
+  <article class="kpi">
+    <div class="kpi-label">Conversion Rate</div>
+    <div class="kpi-value">{{ overall.cr|pct }}</div>
+    <div class="kpi-hint">conversion ÷ klik</div>
+  </article>
+  <article class="kpi">
+    <div class="kpi-label">CPA</div>
+    <div class="kpi-value">{{ overall.cpa|rupiah }}</div>
+    <div class="kpi-hint">biaya per conversion</div>
+  </article>
+  <article class="kpi">
+    <div class="kpi-label">ROAS</div>
+    <div class="kpi-value">{{ overall.roas|ratio }}</div>
+    <div class="kpi-hint">
+      {% if overall.roas is none %}-
+      {% elif overall.roas < 1 %}<span class="pill pill-bad">Belum balik modal</span>
+      {% elif overall.roas < 3 %}<span class="pill pill-warn">Untung tipis</span>
+      {% else %}<span class="pill pill-good">Sangat sehat</span>{% endif %}
+    </div>
+  </article>
+</section>
+<p class="fine mt-3">
+  Biaya {{ overall.cost|rupiah }} &middot; Pendapatan {{ overall.revenue|rupiah }} &middot; Cost per Lead {{ overall.cpl|rupiah }}
 </p>
 
-{# ===== Funnel ===== #}
-<h2 class="h4 mt-5">Funnel pemasaran (AIDA)</h2>
-<div class="card mb-4"><div class="card-body">
-  <canvas id="funnelChart" height="90"></canvas>
-  <p class="text-muted small mt-2 mb-0">Skala logaritmik, karena jumlah Impression jauh lebih besar dari tahap lainnya.</p>
-</div></div>
+{# ===== Pemenang uji A/B ===== #}
+<section class="section">
+  <h2 class="section-title">Uji A/B</h2>
+  <p class="section-sub">Metrik: {{ ab.metric }}</p>
+  <div class="panel">
+    {% set ab_max = [ab.a.lead_rate or 0, ab.b.lead_rate or 0]|max or 1 %}
+    <div class="ab-head">
+      {% if ab.significant %}<span class="pill pill-good">Signifikan</span>
+      {% else %}<span class="pill pill-warn">Belum signifikan</span>{% endif %}
+    </div>
+    <p class="ab-headline">{{ ab.message }}</p>
 
-{# ===== Uji A/B ===== #}
-<h2 class="h4 mt-5">Pemenang uji A/B</h2>
-<p class="text-muted small">Metrik: {{ ab.metric }}</p>
-<div class="table-responsive">
-<table class="table table-bordered align-middle">
-  <thead class="table-light">
-    <tr><th>Varian</th><th>Visit</th><th>Lead</th><th>Lead Rate</th><th>Conversion</th><th>Conv. Rate</th><th>CPL</th><th>CPA</th><th>ROAS</th><th>Uplift</th></tr>
-  </thead>
-  <tbody>
-    {% for name, v in [("A", ab.a), ("B", ab.b)] %}
-    <tr {% if ab.leader == name %}class="table-success"{% endif %}>
-      <td><strong>{{ name }}</strong>{% if ab.winner == name %} &#127942;{% endif %}</td>
-      <td>{{ v.visits|num }}</td><td>{{ v.leads|num }}</td><td>{{ v.lead_rate|pct }}</td>
-      <td>{{ v.conversions|num }}</td><td>{{ v.cr|pct }}</td>
-      <td>{{ v.cpl|rupiah }}</td><td>{{ v.cpa|rupiah }}</td><td>{{ v.roas|ratio }}</td>
-      <td>{% if name == "B" %}{{ "%+.1f"|format(ab.uplift * 100 if ab.uplift is not none else 0) }}%{% else %}-{% endif %}</td>
-    </tr>
+    <div class="ab-row">
+      <span class="ab-name">A</span>
+      <div class="ab-track"><i class="ab-fill ab-a" style="width: {{ (ab.a.lead_rate or 0) / ab_max * 100 }}%"></i></div>
+      <span class="ab-val">{{ ab.a.lead_rate|pct }}</span>
+    </div>
+    <div class="ab-row">
+      <span class="ab-name">B</span>
+      <div class="ab-track"><i class="ab-fill ab-b" style="width: {{ (ab.b.lead_rate or 0) / ab_max * 100 }}%"></i></div>
+      <span class="ab-val">{{ ab.b.lead_rate|pct }}</span>
+    </div>
+
+    <div class="ab-stats">
+      <div>Uplift B terhadap A<strong>{% if ab.uplift is not none %}{{ "%+.1f"|format(ab.uplift * 100) }}%{% else %}-{% endif %}</strong></div>
+      <div>p-value<strong>{{ "%.3f"|format(ab.p_value) }}</strong></div>
+      <div>Batas signifikan<strong>{{ ab.alpha }}</strong></div>
+    </div>
+
+    <details class="more">
+      <summary>Lihat detail per varian</summary>
+      <div class="table-wrap">
+        <table class="table-clean">
+          <thead><tr><th>Varian</th><th class="num">Visit</th><th class="num">Lead</th><th class="num">Conversion</th><th class="num">Conv. Rate</th><th class="num">CPL</th><th class="num">CPA</th><th class="num">ROAS</th></tr></thead>
+          <tbody>
+            {% for name, v in [("A", ab.a), ("B", ab.b)] %}
+            <tr>
+              <td><strong>{{ name }}</strong>{% if ab.winner == name %} <span class="pill pill-good">Pemenang</span>{% endif %}</td>
+              <td class="num">{{ v.visits|num }}</td><td class="num">{{ v.leads|num }}</td>
+              <td class="num">{{ v.conversions|num }}</td><td class="num">{{ v.cr|pct }}</td>
+              <td class="num">{{ v.cpl|rupiah }}</td><td class="num">{{ v.cpa|rupiah }}</td><td class="num">{{ v.roas|ratio }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+</section>
+
+{# ===== Funnel ===== #}
+<section class="section">
+  <h2 class="section-title">Funnel pemasaran</h2>
+  <p class="section-sub">Impression → Click → Visit → Lead → Conversion. Panjang batang memakai skala logaritmik; angka di kanan adalah persentase dari tahap sebelumnya.</p>
+  <div class="panel">
+    {% for s in funnel %}
+    <div class="funnel-row">
+      <span class="funnel-label">{{ s.label }}</span>
+      <div class="funnel-track"><i style="width: {{ s.width }}%"></i></div>
+      <span class="funnel-val">{{ s.value|num }}</span>
+      <span class="funnel-rate">{% if s.step_rate is not none %}{{ s.step_rate|pct(1) }}{% endif %}</span>
+    </div>
     {% endfor %}
-  </tbody>
-</table>
-</div>
-<div class="alert {{ 'alert-success' if ab.significant else 'alert-warning' }}">
-  <strong>{{ ab.message }}</strong><br>
-  <span class="small">Uji Z dua proporsi: z = {{ "%.2f"|format(ab.z) }}, p-value = {{ "%.3f"|format(ab.p_value) }} (batas signifikan {{ ab.alpha }}).</span>
-</div>
+  </div>
+</section>
 
 {# ===== Kanal ===== #}
-<h2 class="h4 mt-5">Perbandingan kanal</h2>
-<div class="table-responsive">
-<table class="table table-striped align-middle">
-  <thead class="table-light">
-    <tr><th>Kanal</th><th>Impression</th><th>Klik</th><th>CTR</th><th>Lead</th><th>Conv.</th><th>Conv. Rate</th><th>Biaya</th><th>CPA</th><th>ROAS</th></tr>
-  </thead>
-  <tbody>
-    {% for c in channels %}
-    <tr>
-      <td><strong>{{ c.source }}</strong></td>
-      <td>{{ c.impressions|num }}</td><td>{{ c.clicks|num }}</td><td>{{ c.ctr|pct }}</td>
-      <td>{{ c.leads|num }}</td><td>{{ c.conversions|num }}</td><td>{{ c.cr|pct }}</td>
-      <td>{{ c.cost|rupiah }}</td><td>{{ c.cpa|rupiah }}</td><td>{{ c.roas|ratio }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-</div>
+<section class="section">
+  <h2 class="section-title">Perbandingan kanal</h2>
+  <p class="section-sub">Diurutkan dari ROAS tertinggi.</p>
+  <div class="panel">
+    <div class="table-wrap">
+      <table class="table-clean">
+        <thead><tr><th>Kanal</th><th class="num">Biaya</th><th class="num">Klik</th><th class="num">CTR</th><th class="num">Lead</th><th class="num">Conv.</th><th class="num">CPA</th><th>ROAS</th></tr></thead>
+        <tbody>
+          {% for c in channels %}
+          <tr>
+            <td><strong>{{ c.source }}</strong></td>
+            <td class="num">{{ c.cost|rupiah }}</td><td class="num">{{ c.clicks|num }}</td><td class="num">{{ c.ctr|pct }}</td>
+            <td class="num">{{ c.leads|num }}</td><td class="num">{{ c.conversions|num }}</td><td class="num">{{ c.cpa|rupiah }}</td>
+            <td>
+              <div class="roas">
+                <span class="num">{{ c.roas|ratio }}</span>
+                <span class="bar {{ 'low' if (c.roas or 0) < 1 }}"><i style="width: {{ (c.roas or 0) / max_roas * 100 }}%"></i></span>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
 
 {# ===== Segmentasi ===== #}
-<h2 class="h4 mt-5">Segmentasi audiens</h2>
-<p class="text-muted small">Conversion rate segmen = conversion / lead di segmen tersebut.</p>
-<div class="row g-4">
-  {% for title, rows in [("Berdasarkan kota", cities), ("Berdasarkan kelompok usia", ages)] %}
-  <div class="col-md-6">
-    <h3 class="h6">{{ title }}</h3>
-    <table class="table table-sm">
-      <thead class="table-light"><tr><th>Segmen</th><th>Lead</th><th>Porsi</th><th>Conv.</th><th>Conv. Rate</th></tr></thead>
-      <tbody>
-        {% for r in rows %}
-        <tr><td>{{ r.segment }}</td><td>{{ r.leads|num }}</td><td>{{ r.share|pct(1) }}</td><td>{{ r.conversions|num }}</td><td>{{ r.cr|pct(1) }}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+<section class="section">
+  <h2 class="section-title">Segmentasi audiens</h2>
+  <p class="section-sub">Conversion rate segmen = conversion ÷ lead di segmen tersebut.</p>
+  <div class="two-col">
+    {% for title, rows in [("Berdasarkan kota", cities), ("Berdasarkan kelompok usia", ages)] %}
+    <div class="panel">
+      <h3 class="section-title mb-2">{{ title }}</h3>
+      <div class="table-wrap">
+        <table class="table-clean">
+          <thead><tr><th>Segmen</th><th class="num">Lead</th><th class="num">Porsi</th><th class="num">Conv.</th><th class="num">Conv. Rate</th></tr></thead>
+          <tbody>
+            {% for r in rows %}
+            <tr><td>{{ r.segment }}</td><td class="num">{{ r.leads|num }}</td><td class="num">{{ r.share|pct(1) }}</td><td class="num">{{ r.conversions|num }}</td><td class="num">{{ r.cr|pct(1) }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endfor %}
   </div>
-  {% endfor %}
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-<script>
-  const funnel = {{ funnel|tojson }};
-  new Chart(document.getElementById("funnelChart"), {
-    type: "bar",
-    data: {
-      labels: funnel.map(f => f[0]),
-      datasets: [{ label: "Jumlah", data: funnel.map(f => f[1]), backgroundColor: "#0d6efd" }]
-    },
-    options: {
-      indexAxis: "y",
-      scales: { x: { type: "logarithmic" } },
-      plugins: { legend: { display: false } }
-    }
-  });
-</script>
+</section>
 {% endblock %}
