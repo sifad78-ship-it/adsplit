@@ -1,27 +1,33 @@
-{% extends "public_base.html" %}
+{% extends "base.html" %}
 {% block title %}Tuang - Pagi yang lebih enak mulai dari sini{% endblock %}
 {% block body_class %}variant-b{% endblock %}
 {% block content %}
-{# Varian B: pendekatan emosional + bukti sosial, CTA "Coba gratis" #}
+{# Varian B: emosional + bukti sosial, judul di tengah, form dan testimoni berdampingan, CTA "Coba gratis" #}
+{% set cta_text = "Coba gratis" %}
 <section class="hero py-5">
   <div class="container">
-    <div class="row g-5 align-items-center flex-lg-row-reverse">
-      <div class="col-lg-5">
-        <div class="form-card">
-          <h2 class="h4 mb-3">Kirim paket pertamamu</h2>
-          {% set cta_text = "Coba gratis" %}
-          {% include "_lead_form.html" %}
-        </div>
-      </div>
-      <div class="col-lg-7">
-        <h1 class="display-5">Pagi yang enak dimulai dari secangkir yang kamu seduh sendiri.</h1>
-        <p class="lead mt-3">Bergabung dengan 2.400+ pekerja muda yang sudah berhenti antre di kedai kopi.</p>
-        <figure class="quote mt-4">
-          <blockquote>Sekarang aku bangun lebih semangat, soalnya tahu ada kopi enak menunggu.</blockquote>
-          <figcaption>Rani, desainer di Bandung</figcaption>
+    <div class="hero-head text-center mx-auto mb-4">
+      {% include "_cup.html" %}
+      <h1>Pagi yang enak dimulai dari secangkir yang kamu seduh sendiri.</h1>
+      <p class="lead mt-3 mx-auto">Bergabung dengan 2.400+ pekerja muda yang sudah berhenti antre di kedai kopi.</p>
+    </div>
+    <div class="row g-4 align-items-stretch">
+      <div class="col-lg-6"><div class="form-card" id="daftar">
+        <h2 class="h4 mb-3">Kirim paket pertamamu</h2>
+        {% include "_lead_form.html" %}
+      </div></div>
+      <div class="col-lg-6">
+        <figure class="quote quote-panel mb-0">
+          <div class="quotes">
+            <div class="q"><blockquote>Sekarang aku bangun lebih semangat, soalnya tahu ada kopi enak menunggu.</blockquote><figcaption>Rani, desainer di Bandung</figcaption></div>
+            <div class="q"><blockquote>Lebih hemat dari jajan kopi tiap hari, rasanya juga lebih enak.</blockquote><figcaption>Dimas, programmer di Jakarta</figcaption></div>
+            <div class="q"><blockquote>Kiriman selalu tepat waktu dan baunya wangi banget.</blockquote><figcaption>Sari, mahasiswa di Yogyakarta</figcaption></div>
+          </div>
+          <div class="dots" aria-label="Pilih testimoni"><button type="button" aria-label="Testimoni 1"></button><button type="button" aria-label="Testimoni 2"></button><button type="button" aria-label="Testimoni 3"></button></div>
         </figure>
       </div>
     </div>
   </div>
 </section>
+{% include "_sections.html" %}
 {% endblock %}
