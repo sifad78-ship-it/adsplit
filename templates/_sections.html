@@ -1,0 +1,39 @@
+<section class="strip py-4 reveal"><div class="container"><div class="row text-center g-3">
+  <div class="col-4"><div class="stat" data-count="2400" data-suffix="+">2.400+</div><small class="text-muted">pelanggan aktif</small></div>
+  <div class="col-4"><div class="stat" data-count="7" data-suffix=" hari">7 hari</div><small class="text-muted">maks. sejak roasting</small></div>
+  <div class="col-4"><div class="stat" data-count="4.8" data-dec="1">4,8</div><small class="text-muted">rating rata-rata</small></div>
+</div></div></section>
+
+<section class="container py-5">
+  <h2 class="section-title text-center mb-4 reveal">Cara kerjanya</h2>
+  <div class="row g-3">
+    {% for n,t,d in [(1,'Pilih paket','Tentukan ukuran dan jenis biji sesuai kebutuhanmu.'),(2,'Kami roasting','Biji disangrai segar, dikemas, lalu dikirim.'),(3,'Seduh di rumah','Kopi tiba dalam 2-3 hari. Berhenti kapan saja.')] %}
+    <div class="col-md-4 reveal"><div class="step"><span class="num">{{ n }}</span><h3 class="h5">{{ t }}</h3><p class="mb-0 text-muted">{{ d }}</p></div></div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="container pb-5 reveal">
+  <h2 class="section-title text-center mb-4">Pilih ukuran langgananmu</h2>
+  <div class="plans" role="radiogroup" aria-label="Ukuran paket">
+    <button type="button" class="plan active" role="radio" aria-checked="true" data-price="89000"><b>250 g</b><small>cukup untuk 1 orang</small></button>
+    <button type="button" class="plan" role="radio" aria-checked="false" data-price="165000"><b>500 g</b><small>untuk 2 orang</small></button>
+    <button type="button" class="plan" role="radio" aria-checked="false" data-price="310000"><b>1 kg</b><small>kantor atau keluarga</small></button>
+  </div>
+  <p class="plan-total text-center mt-4">Total per bulan: <strong id="planPrice">Rp 89.000</strong></p>
+  <p class="text-center"><a href="#daftar" class="btn btn-cta px-4">{{ cta_text }}</a></p>
+</section>
+
+<section class="container pb-5 narrow reveal">
+  <h2 class="section-title text-center mb-4">Pertanyaan umum</h2>
+  <div class="accordion" id="faq">
+    {% for q,a in [('Apakah ada kontrak?','Tidak. Kamu bisa berhenti kapan saja sebelum tanggal kirim berikutnya.'),('Berapa lama pengiriman?','2-3 hari untuk Pulau Jawa. Di luar Jawa 4-6 hari.'),('Bagaimana kalau tidak cocok?','Beri tahu kami dalam 7 hari dan kami ganti dengan biji lain.')] %}
+    <div class="accordion-item">
+      <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f{{ loop.index }}">{{ q }}</button></h3>
+      <div id="f{{ loop.index }}" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">{{ a }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<a href="#daftar" id="stickyCta" class="btn btn-cta sticky-cta d-lg-none">{{ cta_text }}</a>

@@ -1,5 +1,6 @@
 {# Variabel: variant ('A'/'B'), utm (dict), cta_text #}
-<form method="post" action="{{ url_for('submit_lead') }}" class="lead-form">
+<form method="post" action="{{ url_for('submit_lead') }}" class="lead-form" novalidate>
+  <div class="form-progress" aria-hidden="true"><div id="formBar"></div></div>
   <input type="hidden" name="variant" value="{{ variant }}">
   {% for key in ['utm_source','utm_medium','utm_campaign','utm_content'] %}
   <input type="hidden" name="{{ key }}" value="{{ utm.get(key, '') }}">

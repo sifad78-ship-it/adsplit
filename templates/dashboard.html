@@ -1,158 +1,59 @@
-{% extends "admin_base.html" %}
-{% block title %}Dashboard · AdSplit{% endblock %}
+{% extends "base.html" %}
+{% block title %}Dashboard - AdSplit{% endblock %}
 {% block content %}
+{% macro fmt(v, f) -%}
+{%- if f == 'pct' %}{{ '%.2f'|format(v * 100) }}%{% elif f == 'rp' %}Rp {{ '{:,.0f}'.format(v).replace(',', '.') }}{% else %}{{ '%.2f'|format(v) }}x{% endif -%}
+{%- endmacro %}
+{% set rows = [('CTR','ctr','pct',true,'Klik dibanding tayangan iklan'),('Conversion rate','cr','pct',true,'Pengunjung yang jadi pelanggan'),('CPA','cpa','rp',false,'Biaya per pelanggan (rendah = baik)'),('ROAS','roas','x',true,'Pendapatan per Rp 1 iklan')] %}
+<section class="py-4"><div class="container">
+  <h1 class="h3 mb-4">Dashboard kampanye</h1>
 
-<header class="page-head">
-  <h1 class="page-title">{{ greeting }}</h1>
-  <p class="page-sub">Ringkasan kinerja seluruh kampanye.</p>
-</header>
-
-{# ===== Empat KPI utama ===== #}
-<section class="kpi-grid" aria-label="KPI utama">
-  <article class="kpi">
-    <div class="kpi-label">CTR</div>
-    <div class="kpi-value">{{ overall.ctr|pct }}</div>
-    <div class="kpi-hint">klik ÷ impression</div>
-  </article>
-  <article class="kpi">
-    <div class="kpi-label">Conversion Rate</div>
-    <div class="kpi-value">{{ overall.cr|pct }}</div>
-    <div class="kpi-hint">conversion ÷ klik</div>
-  </article>
-  <article class="kpi">
-    <div class="kpi-label">CPA</div>
-    <div class="kpi-value">{{ overall.cpa|rupiah }}</div>
-    <div class="kpi-hint">biaya per conversion</div>
-  </article>
-  <article class="kpi">
-    <div class="kpi-label">ROAS</div>
-    <div class="kpi-value">{{ overall.roas|ratio }}</div>
-    <div class="kpi-hint">
-      {% if overall.roas is none %}-
-      {% elif overall.roas < 1 %}<span class="pill pill-bad">Belum balik modal</span>
-      {% elif overall.roas < 3 %}<span class="pill pill-warn">Untung tipis</span>
-      {% else %}<span class="pill pill-good">Sangat sehat</span>{% endif %}
-    </div>
-  </article>
-</section>
-<p class="fine mt-3">
-  Biaya {{ overall.cost|rupiah }} &middot; Pendapatan {{ overall.revenue|rupiah }} &middot; Cost per Lead {{ overall.cpl|rupiah }}
-</p>
-
-{# ===== Pemenang uji A/B ===== #}
-<section class="section">
-  <h2 class="section-title">Uji A/B</h2>
-  <p class="section-sub">Metrik: {{ ab.metric }}</p>
-  <div class="panel">
-    {% set ab_max = [ab.a.lead_rate or 0, ab.b.lead_rate or 0]|max or 1 %}
-    <div class="ab-head">
-      {% if ab.significant %}<span class="pill pill-good">Signifikan</span>
-      {% else %}<span class="pill pill-warn">Belum signifikan</span>{% endif %}
-    </div>
-    <p class="ab-headline">{{ ab.message }}</p>
-
-    <div class="ab-row">
-      <span class="ab-name">A</span>
-      <div class="ab-track"><i class="ab-fill ab-a" style="width: {{ (ab.a.lead_rate or 0) / ab_max * 100 }}%"></i></div>
-      <span class="ab-val">{{ ab.a.lead_rate|pct }}</span>
-    </div>
-    <div class="ab-row">
-      <span class="ab-name">B</span>
-      <div class="ab-track"><i class="ab-fill ab-b" style="width: {{ (ab.b.lead_rate or 0) / ab_max * 100 }}%"></i></div>
-      <span class="ab-val">{{ ab.b.lead_rate|pct }}</span>
-    </div>
-
-    <div class="ab-stats">
-      <div>Uplift B terhadap A<strong>{% if ab.uplift is not none %}{{ "%+.1f"|format(ab.uplift * 100) }}%{% else %}-{% endif %}</strong></div>
-      <div>p-value<strong>{{ "%.3f"|format(ab.p_value) }}</strong></div>
-      <div>Batas signifikan<strong>{{ ab.alpha }}</strong></div>
-    </div>
-
-    <details class="more">
-      <summary>Lihat detail per varian</summary>
-      <div class="table-wrap">
-        <table class="table-clean">
-          <thead><tr><th>Varian</th><th class="num">Visit</th><th class="num">Lead</th><th class="num">Conversion</th><th class="num">Conv. Rate</th><th class="num">CPL</th><th class="num">CPA</th><th class="num">ROAS</th></tr></thead>
-          <tbody>
-            {% for name, v in [("A", ab.a), ("B", ab.b)] %}
-            <tr>
-              <td><strong>{{ name }}</strong>{% if ab.winner == name %} <span class="pill pill-good">Pemenang</span>{% endif %}</td>
-              <td class="num">{{ v.visits|num }}</td><td class="num">{{ v.leads|num }}</td>
-              <td class="num">{{ v.conversions|num }}</td><td class="num">{{ v.cr|pct }}</td>
-              <td class="num">{{ v.cpl|rupiah }}</td><td class="num">{{ v.cpa|rupiah }}</td><td class="num">{{ v.roas|ratio }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  </div>
-</section>
-
-{# ===== Funnel ===== #}
-<section class="section">
-  <h2 class="section-title">Funnel pemasaran</h2>
-  <p class="section-sub">Impression → Click → Visit → Lead → Conversion. Panjang batang memakai skala logaritmik; angka di kanan adalah persentase dari tahap sebelumnya.</p>
-  <div class="panel">
-    {% for s in funnel %}
-    <div class="funnel-row">
-      <span class="funnel-label">{{ s.label }}</span>
-      <div class="funnel-track"><i style="width: {{ s.width }}%"></i></div>
-      <span class="funnel-val">{{ s.value|num }}</span>
-      <span class="funnel-rate">{% if s.step_rate is not none %}{{ s.step_rate|pct(1) }}{% endif %}</span>
-    </div>
+  {% if kpi and kpi.A and kpi.B %}
+    {% set ns = namespace(b=0) %}
+    {% for label,key,f,hib,desc in rows %}
+      {% if (kpi.B[key] > kpi.A[key]) == hib and kpi.B[key] != kpi.A[key] %}{% set ns.b = ns.b + 1 %}{% endif %}
     {% endfor %}
-  </div>
-</section>
-
-{# ===== Kanal ===== #}
-<section class="section">
-  <h2 class="section-title">Perbandingan kanal</h2>
-  <p class="section-sub">Diurutkan dari ROAS tertinggi.</p>
-  <div class="panel">
-    <div class="table-wrap">
-      <table class="table-clean">
-        <thead><tr><th>Kanal</th><th class="num">Biaya</th><th class="num">Klik</th><th class="num">CTR</th><th class="num">Lead</th><th class="num">Conv.</th><th class="num">CPA</th><th>ROAS</th></tr></thead>
-        <tbody>
-          {% for c in channels %}
-          <tr>
-            <td><strong>{{ c.source }}</strong></td>
-            <td class="num">{{ c.cost|rupiah }}</td><td class="num">{{ c.clicks|num }}</td><td class="num">{{ c.ctr|pct }}</td>
-            <td class="num">{{ c.leads|num }}</td><td class="num">{{ c.conversions|num }}</td><td class="num">{{ c.cpa|rupiah }}</td>
-            <td>
-              <div class="roas">
-                <span class="num">{{ c.roas|ratio }}</span>
-                <span class="bar {{ 'low' if (c.roas or 0) < 1 }}"><i style="width: {{ (c.roas or 0) / max_roas * 100 }}%"></i></span>
-              </div>
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+    <div class="verdict mb-4 reveal">
+      <div class="small opacity-75">Ringkasan</div>
+      <div class="h4 mb-0">{% if ns.b > 2 %}Varian B unggul di {{ ns.b }} dari 4 KPI.{% elif ns.b < 2 %}Varian A unggul di {{ 4 - ns.b }} dari 4 KPI.{% else %}Hasil seimbang: masing-masing unggul di 2 KPI.{% endif %}</div>
     </div>
-  </div>
-</section>
 
-{# ===== Segmentasi ===== #}
-<section class="section">
-  <h2 class="section-title">Segmentasi audiens</h2>
-  <p class="section-sub">Conversion rate segmen = conversion ÷ lead di segmen tersebut.</p>
-  <div class="two-col">
-    {% for title, rows in [("Berdasarkan kota", cities), ("Berdasarkan kelompok usia", ages)] %}
-    <div class="panel">
-      <h3 class="section-title mb-2">{{ title }}</h3>
-      <div class="table-wrap">
-        <table class="table-clean">
-          <thead><tr><th>Segmen</th><th class="num">Lead</th><th class="num">Porsi</th><th class="num">Conv.</th><th class="num">Conv. Rate</th></tr></thead>
-          <tbody>
-            {% for r in rows %}
-            <tr><td>{{ r.segment }}</td><td class="num">{{ r.leads|num }}</td><td class="num">{{ r.share|pct(1) }}</td><td class="num">{{ r.conversions|num }}</td><td class="num">{{ r.cr|pct(1) }}</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <div class="row g-3">
+    {% for label,key,f,hib,desc in rows %}
+      {% set a = kpi.A[key] %}{% set b = kpi.B[key] %}
+      {% set win = 'tie' if a == b else ('B' if (b > a) == hib else 'A') %}
+      <div class="col-md-6"><div class="kpi-card reveal">
+        <div class="d-flex justify-content-between"><strong>{{ label }}</strong>
+          {% if win != 'tie' %}<span class="badge text-bg-dark">Varian {{ win }} lebih baik {{ ((b - a) / a * 100)|abs|round(1) }}%</span>{% endif %}
+        </div>
+        <div class="kpi-label">{{ desc }}</div>
+        <div class="kpi-pair">
+          <div class="a {{ 'win' if win == 'A' }}"><small>Varian A</small><span class="kpi-value">{{ fmt(a, f) }}</span></div>
+          <div class="b {{ 'win' if win == 'B' }}"><small>Varian B</small><span class="kpi-value">{{ fmt(b, f) }}</span></div>
+        </div>
+      </div></div>
     {% endfor %}
-  </div>
-</section>
+    </div>
+  {% else %}
+    <p class="text-muted">Data KPI belum tersedia.</p>
+  {% endif %}
+
+  <h2 class="h5 mt-5 mb-3">Funnel per varian</h2>
+  <div class="kpi-card"><canvas id="funnelChart" height="110"></canvas></div>
+</div></section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  // funnel = {'A': [click, visit, lead, conversion], 'B': [...]}
+  var funnel = {{ (funnel or {'A': [0,0,0,0], 'B': [0,0,0,0]}) | tojson }};
+  new Chart(document.getElementById('funnelChart'), {
+    type: 'bar',
+    data: { labels: ['Click', 'Visit', 'Lead', 'Conversion'], datasets: [
+      { label: 'Varian A', data: funnel.A, backgroundColor: '#4a6b3d', borderRadius: 6 },
+      { label: 'Varian B', data: funnel.B, backgroundColor: '#a63d2a', borderRadius: 6 } ] },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+</script>
 {% endblock %}
