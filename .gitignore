@@ -5,3 +5,5 @@ instance/
 *.db
 .env
 .vscode/
+
+adsplit_frontend_v4/
